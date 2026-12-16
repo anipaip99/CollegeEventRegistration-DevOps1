@@ -1,39 +1,226 @@
+
 <!DOCTYPE html>
 <html>
 <head>
 <title>VVCE College Events</title>
 <style>
-body{font-family:Arial;margin:0;background:#f1f4f9}.login{width:320px;margin:100px auto;padding:25px;background:white;text-align:center;border-radius:10px;box-shadow:0 0 10px #ccc}input{width:90%;padding:12px;margin:10px 0}button{padding:10px 18px;background:#174ea6;color:white;border:0;border-radius:5px;cursor:pointer}header{background:#174ea6;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}.container{padding:25px}.events{display:flex;flex-wrap:wrap;gap:20px}.card{background:white;padding:20px;width:250px;border-radius:10px;box-shadow:0 0 8px #ccc}.hidden{display:none}h2{color:#174ea6}
+body{font-family:Arial;margin:0;background:#f1f4f9}
+.login{width:320px;margin:70px auto;padding:25px;background:white;text-align:center;border-radius:10px;box-shadow:0 0 10px #ccc}
+input{width:90%;padding:12px;margin:10px 0;box-sizing:border-box}
+button{padding:10px 18px;background:#174ea6;color:white;border:0;border-radius:5px;cursor:pointer}
+header{background:#174ea6;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
+.container{padding:25px}
+.events{display:flex;flex-wrap:wrap;gap:20px}
+.card{background:white;padding:20px;width:250px;border-radius:10px;box-shadow:0 0 8px #ccc}
+.hidden{display:none}
+h2{color:#174ea6}
+a{color:#174ea6;cursor:pointer}
 </style>
 </head>
 <body>
+
+<!-- LOGIN PAGE -->
 <div id="loginPage" class="login">
-<h2>VVCE College Events</h2><h3>Student Login</h3>
-<input type="email" id="email" placeholder="Enter Email">
-<input type="password" id="password" placeholder="Enter Password">
+<h2>VVCE College Events</h2>
+<h3>Student Login</h3>
+
+<input type="email" id="loginEmail" placeholder="Enter Email">
+<input type="password" id="loginPassword" placeholder="Enter Password">
+
 <button onclick="login()">Login</button>
-<p id="error" style="color:red"></p>
-<small>Demo: student@vvce.ac.in / student123</small>
+<p id="loginError" style="color:red"></p>
+
+<p>New student? <a onclick="showRegister()">Register Here</a></p>
 </div>
+
+<!-- REGISTRATION PAGE -->
+<div id="registerPage" class="login hidden">
+<h2>Create Account</h2>
+
+<input id="regName" placeholder="Full Name">
+<input type="email" id="regEmail" placeholder="Email Address">
+<input type="password" id="regPassword" placeholder="Create Password">
+<input type="password" id="confirmPassword" placeholder="Confirm Password">
+
+<button onclick="register()">Register</button>
+<p id="regError" style="color:red"></p>
+
+<p>Already registered? <a onclick="showLogin()">Login Here</a></p>
+</div>
+
+<!-- DASHBOARD -->
 <div id="dashboard" class="hidden">
-<header><h2 style="color:white">VVCE Events Portal</h2><button onclick="logout()">Logout</button></header>
-<div class="container"><h2>Welcome, Student!</h2><p>Explore and register for upcoming college events.</p>
-<h2>Available Events</h2><div class="events" id="eventList"></div>
-<h2>My Registrations</h2><ul id="myRegistrations"></ul></div>
+
+<header>
+<h2 style="color:white">VVCE Events Portal</h2>
+<button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+<h2 id="welcome"></h2>
+<p>Explore and register for upcoming college events.</p>
+
+<h2>Available Events</h2>
+<div class="events" id="eventList"></div>
+
+<h2>My Registrations</h2>
+<ul id="myRegistrations"></ul>
 </div>
+</div>
+
 <script>
+
 const events=[
 {name:"Technical Hackathon",date:"20 January 2027",venue:"Computer Science Block",description:"Show your coding and problem-solving skills."},
 {name:"Cultural Fest",date:"25 January 2027",venue:"College Auditorium",description:"Enjoy music, dance and cultural activities."},
-{name:"Sports Day",date:"30 January 2027",venue:"College Ground",description:"Participate in exciting sports competitions."},
+{name:"Sports Day",date:"30 January 2027",venue:"College Ground",description:"Participate in sports competitions."},
 {name:"Project Exhibition",date:"5 February 2027",venue:"Seminar Hall",description:"Present your innovative projects."}
 ];
-let registrations=JSON.parse(localStorage.getItem("registrations"))||[];
-function login(){let email=document.getElementById("email").value.trim();let password=document.getElementById("password").value;if(email.includes("@")&&password.length>=4){document.getElementById("loginPage").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");showEvents();showRegistrations();}else{document.getElementById("error").innerText="Enter a valid email and password of at least 4 characters.";}}
-function showEvents(){let html="";events.forEach((event,index)=>{html+=`<div class="card"><h3>${event.name}</h3><p><b>Date:</b> ${event.date}</p><p><b>Venue:</b> ${event.venue}</p><p>${event.description}</p><button onclick="registerEvent(${index})">Register</button></div>`;});document.getElementById("eventList").innerHTML=html;}
-function registerEvent(index){let name=events[index].name;if(registrations.includes(name)){alert("You are already registered!");return;}registrations.push(name);localStorage.setItem("registrations",JSON.stringify(registrations));showRegistrations();alert("Registration successful!");}
-function showRegistrations(){let html="";registrations.forEach(name=>html+=`<li>${name}</li>`);document.getElementById("myRegistrations").innerHTML=html||"<li>No registrations yet.</li>";}
-function logout(){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginPage").classList.remove("hidden");document.getElementById("password").value="";}
+
+let currentEmail="";
+let registrations=[];
+
+function getAccounts(){
+return JSON.parse(localStorage.getItem("accounts"))||{};
+}
+
+function showRegister(){
+document.getElementById("loginPage").classList.add("hidden");
+document.getElementById("registerPage").classList.remove("hidden");
+}
+
+function showLogin(){
+document.getElementById("registerPage").classList.add("hidden");
+document.getElementById("loginPage").classList.remove("hidden");
+}
+
+function register(){
+
+let name=document.getElementById("regName").value.trim();
+let email=document.getElementById("regEmail").value.trim().toLowerCase();
+let password=document.getElementById("regPassword").value;
+let confirm=document.getElementById("confirmPassword").value;
+
+let accounts=getAccounts();
+
+if(!name||!email||!password||!confirm){
+document.getElementById("regError").innerText="Fill all fields.";
+return;
+}
+
+if(!email.includes("@")||password.length<4){
+document.getElementById("regError").innerText="Enter valid email and password of at least 4 characters.";
+return;
+}
+
+if(password!==confirm){
+document.getElementById("regError").innerText="Passwords do not match.";
+return;
+}
+
+if(accounts[email]){
+document.getElementById("regError").innerText="Account already exists. Please login.";
+return;
+}
+
+accounts[email]={name:name,password:password};
+localStorage.setItem("accounts",JSON.stringify(accounts));
+
+alert("Registration successful! Please login.");
+
+document.getElementById("regName").value="";
+document.getElementById("regEmail").value="";
+document.getElementById("regPassword").value="";
+document.getElementById("confirmPassword").value="";
+
+showLogin();
+}
+
+function login(){
+
+let email=document.getElementById("loginEmail").value.trim().toLowerCase();
+let password=document.getElementById("loginPassword").value;
+
+let accounts=getAccounts();
+
+if(accounts[email]&&accounts[email].password===password){
+
+currentEmail=email;
+
+registrations=JSON.parse(localStorage.getItem("registrations_"+email))||[];
+
+document.getElementById("loginPage").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+
+document.getElementById("welcome").innerText="Welcome, "+accounts[email].name+"!";
+
+showEvents();
+showRegistrations();
+
+}else{
+document.getElementById("loginError").innerText="Invalid email or password. Please register first if you are new.";
+}
+}
+
+function showEvents(){
+
+let html="";
+
+events.forEach((event,index)=>{
+html+=`
+<div class="card">
+<h3>${event.name}</h3>
+<p><b>Date:</b> ${event.date}</p>
+<p><b>Venue:</b> ${event.venue}</p>
+<p>${event.description}</p>
+<button onclick="registerEvent(${index})">Register</button>
+</div>`;
+});
+
+document.getElementById("eventList").innerHTML=html;
+}
+
+function registerEvent(index){
+
+let name=events[index].name;
+
+if(registrations.includes(name)){
+alert("You are already registered!");
+return;
+}
+
+registrations.push(name);
+
+localStorage.setItem("registrations_"+currentEmail,JSON.stringify(registrations));
+
+showRegistrations();
+alert("Event registration successful!");
+}
+
+function showRegistrations(){
+
+let html="";
+
+registrations.forEach(name=>{
+html+=`<li>${name}</li>`;
+});
+
+document.getElementById("myRegistrations").innerHTML=
+html||"<li>No registrations yet.</li>";
+}
+
+function logout(){
+
+currentEmail="";
+registrations=[];
+
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("loginPage").classList.remove("hidden");
+
+document.getElementById("loginEmail").value="";
+document.getElementById("loginPassword").value="";
+}
+
 </script>
 </body>
 </html>
