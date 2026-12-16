@@ -5,7 +5,7 @@ pipeline {
         stage('Maven Build and JUnit Test') {
             steps {
                 // Replace mvn with your actual full mvn.cmd path if Jenkins PATH does not include Maven.
-                bat 'mvn clean package'
+                bat 'C:\\Maven\\apache-maven-3.10.3\\bin\\mvn.cmd clean package'
             }
         }
         stage('Docker Image Build') {
